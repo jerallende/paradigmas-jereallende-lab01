@@ -1,31 +1,33 @@
+import Domain.Post
+
 object Main {
   def main(args: Array[String]): Unit = {
-    println("--- Reddit Post Parser ---")
-    val listaSuscripciones = FileIO.readSubscriptions("subscriptions.json")
-    listaSuscripciones.foreach { sub =>
-      println(s"Subreddit: ${sub._1}")
-      println(s"URL: ${sub._2}")
-      println("-" * 20)
-    }
-  }
-}
-/*object Main {
-  def main(args: Array[String]): Unit = {
     val header = s"Reddit Post Parser\n${"=" * 40}"
+    println(header)
 
-    val subscriptions: List[String] = FileIO.readSubscriptions()
+    // Leemos subscriptions.json y nos quedamos solo con las URLs.
+    // readSubscriptions devuelve List[(nombre, url)], por eso tomamos _._2.
+    val subscriptions = FileIO.readSubscriptions("subscriptions.json")
+    val urls: List[String] = subscriptions.map(_._2)
 
-    val allPosts: List[(String, String)] = subscriptions.map { url =>
+    // Descargamos y parseamos cada feed.
+    // flatMap permite combinar resultados y, cuando falla una descarga,
+    // retornar lista vacía sin romper el flujo general.
+    val allPosts: List[Post] = urls.flatMap { url =>
       println(s"Fetching posts from: $url")
-      val posts = FileIO.downloadFeed(url)
-      (url, posts)
+
+      FileIO.downloadFeed(url) match {
+        case Some(jsonString) =>
+          RedditParser.parsePosts(jsonString)
+        case None =>
+          println(s"Error downloading feed from $url")
+          List.empty[Post]
+      }
     }
 
-    val output = allPosts
-      .map { case (url, posts) => Formatters.formatSubscription(url, posts) }
-      .mkString("\n")
-
-    println(output)
+    // Mostramos un resumen básico para validar extracción.
+    allPosts.foreach { case (sub, title, _, date) =>
+      println(s"[$date] r/$sub: $title")
+    }
   }
 }
-*/
