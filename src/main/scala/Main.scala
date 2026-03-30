@@ -25,8 +25,11 @@ object Main {
       }
     }
 
+    // filtramos todos los Posts obtenidos quitando los vacíos en selftext y title
+    val validPosts : List[Post] = EmptyPostFilter.emptyPostFilter(allPosts)
+
     // Mostramos un resumen básico para validar extracción.
-    allPosts.foreach { case (sub, title, _, date) =>
+    validPosts.foreach { case (sub, title, _, date) =>
       println(s"[$date] r/$sub: $title")
     }
   }
