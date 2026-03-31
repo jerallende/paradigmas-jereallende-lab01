@@ -11,30 +11,30 @@ object FileIO {
   type Subscription = (String, String)
 
   // Lee el archivo subscriptions.json y devuelve la lista de suscripciones.
-  def readSubscriptions(path: String): List[Subscription] = {
-    // Abrimos el archivo usando la ruta recibida por parámetro.
-    val source = scala.io.Source.fromFile(path)
-    try {
-      // Leemos todo el contenido del archivo en un String.
-      val jsonText = source.mkString
-
-      // Parseamos el texto JSON a un JValue para poder extraer campos.
-      val json = parse(jsonText)
-
-      // Formato por defecto requerido por json4s para usar extract.
-      implicit val formats = org.json4s.DefaultFormats
-
-      // Extraemos como lista de mapas y luego convertimos cada entrada
-      // a la tupla (name, url).
-      val tempSubList = json.extract[List[Map[String, String]]]
-      tempSubList.map { s =>
-        (s("name"), s("url"))
+  def readSubscriptions(path: String): Option[List[Subscription]] = {
+    try { // Abrimos el archivo usando la ruta recibida por parámetro.
+      val source = scala.io.Source.fromFile(path)
+      try {
+        // Leemos todo el contenido del archivo en un String.
+        val jsonText = source.mkString
+        // Parseamos el texto JSON a un JValue para poder extraer campos.
+        val json = parse(jsonText)
+        // Formato por defecto requerido por json4s para usar extract.
+        implicit val formats = org.json4s.DefaultFormats
+        // Extraemos como lista de mapas y luego convertimos cada entrada
+        // a la tupla (name, url).
+        val tempSubList = json.extract[List[Map[String, String]]]
+        Some(tempSubList.map ( s =>
+          (s.getOrElse("name",""), s.getOrElse("url",""))))
+      } finally {
+        // Cerramos el archivo para evitar fugas de recursos.
+        source.close()
       }
-    } finally {
-      // Cerramos el archivo para evitar fugas de recursos.
-      source.close()
+    } catch {
+      case _: Exception => None
     }
   }
+  
 
   // Descarga segura del feed JSON desde una URL.
   // Using garantiza el cierre del Source incluso si ocurre una excepción.
