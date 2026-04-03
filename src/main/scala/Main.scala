@@ -1,4 +1,5 @@
 import Domain.Post
+import WordProcessor
 
 object Main {
   def main(args: Array[String]): Unit = {
@@ -27,6 +28,10 @@ object Main {
 
     // filtramos todos los Posts obtenidos quitando los vacíos en selftext y title
     val validPosts : List[Post] = EmptyPostFilter.emptyPostFilter(allPosts)
+
+    val words = WordProcessor.tokenize(post.selftext){ post =>
+      WordProcessor.tokenize(post.selftext)
+    }
 
     // Mostramos un resumen básico para validar extracción.
     validPosts.foreach { case (sub, title, _, date) =>
