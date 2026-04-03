@@ -26,8 +26,6 @@ object WordProcessor {
     "wouldn't", "you", "you'd", "you'll", "you're", "you've", "your", "yours",
     "yourself", "yourselves"
     )
-
-
     def tokenize (text: String): List[String] = {
         val words = text.split("[^A-Za-zÁÉÍÓÚÑáéíóúñ]+").toList
         .filter(_.nonEmpty)    
@@ -35,6 +33,7 @@ object WordProcessor {
     def filtered(words: List[String]): List[String]={
         words.filter(w => w.nonEmpty && w.head.isUpper)
     }
-    def removeStopwords(words: List[String]: List[String])=
+    def removeStopwords(words: List[String]: List[String])={
         words.filterNot(stopwords.contains)
+    }
 }
