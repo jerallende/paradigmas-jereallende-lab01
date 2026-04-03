@@ -33,6 +33,8 @@ object Main {
       WordProcessor.tokenize(post.selftext)
     }
 
+    val filteredWords = WordProcessor.filtered(words)
+    val definitiveWords = WordProcessor.removeStopwords(filteredWords)
     // Mostramos un resumen básico para validar extracción.
     validPosts.foreach { case (sub, title, _, date) =>
       println(s"[$date] r/$sub: $title")
