@@ -36,7 +36,7 @@ object RedditParser {
 				}
 			})
 		} catch {
-			case_: Exception => None
+			case _: Exception => None
 		}
 	}
 }

@@ -1,41 +1,28 @@
+
 import Domain.Post
-import WordProcessor
+
 
 object Main {
   def main(args: Array[String]): Unit = {
-    val header = s"Reddit Post Parser\n${"=" * 40}"
-    println(header)
-
-    // Leemos subscriptions.json y nos quedamos solo con las URLs.
-    // readSubscriptions devuelve List[(nombre, url)], por eso tomamos _._2.
+    println(s"Reddit Post Parser\n${"=" * 40}")
     val subscriptions = FileIO.readSubscriptions("subscriptions.json")
-    val urls: List[String] = subscriptions.map(_._2)
+      .getOrElse(List.empty)
 
-    // Descargamos y parseamos cada feed.
-    // flatMap permite combinar resultados y, cuando falla una descarga,
-    // retornar lista vacía sin romper el flujo general.
-    val allPosts: List[Post] = urls.flatMap { url =>
-      println(s"Fetching posts from: $url")
-
+    val allPosts: List[Post] = subscriptions.flatMap { case (name, url) =>
       FileIO.downloadFeed(url) match {
         case Some(jsonString) =>
-          RedditParser.parsePosts(jsonString)
+          RedditParser.parsePosts(jsonString).getOrElse(List.empty)
         case None =>
-          println(s"Error downloading feed from $url")
           List.empty[Post]
       }
     }
+    val validPosts: List[Post] = EmptyPostFilter.emptyPostFilter(allPosts)
 
-    // filtramos todos los Posts obtenidos quitando los vacíos en selftext y title
-    val validPosts : List[Post] = EmptyPostFilter.emptyPostFilter(allPosts)
-
-    val words = WordProcessor.tokenize(post.selftext){ post =>
-      WordProcessor.tokenize(post.selftext)
-    }
-    val filteredWords = WordProcessor.filtered(words)
+    val allContent = validPosts.map(_._3).mkString(" ")
+    val tokens = WordProcessor.tokenize(allContent)
+    val filteredWords = WordProcessor.filtered(tokens)
     val definitiveWords = WordProcessor.removeStopwords(filteredWords)
-
-    // Mostramos un resumen básico para validar extracción.
+    // Mostramos un resumen basico para validar extraccion
     validPosts.foreach { case (sub, title, _, date) =>
       println(s"[$date] r/$sub: $title")
     }
