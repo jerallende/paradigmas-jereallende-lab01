@@ -26,5 +26,7 @@ object Main {
     validPosts.foreach { case (sub, title, _, date) =>
       println(s"[$date] r/$sub: $title")
     }
+    val data: Map[String, List[Post]] = validPosts.groupBy(_._1)
+    InteractiveSys.interactiveSistem(data)
   }
 }
