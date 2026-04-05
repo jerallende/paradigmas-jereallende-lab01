@@ -3,10 +3,15 @@ import java.time.format.DateTimeFormatter
 
 // Este objeto agrupa tipos de dominio usados en el proyecto.
 object Domain {
-	// Post representa la información mínima que nos interesa de Reddit:
-	// (subreddit, title, selftext, date)
-	// date se guarda como String ya canonicalizado para simplificar la salida.
-	type Post = (String, String, String, String)
+	// Post representa la información completa de un post de Reddit:
+	// (subreddit, title, selftext, date, score, url)
+	// - subreddit: nombre del subreddit (ej: "scala")
+	// - title: título del post
+	// - selftext: contenido del post (puede estar vacío)
+	// - date: fecha canonicalizada en UTC (ej: "2024-03-29 00:00:00")
+	// - score: puntuación total del post (upvotes - downvotes)
+	// - url: enlace directo al post en Reddit
+	type Post = (String, String, String, String, Int, String)
 }
 
 object TextProcessing {

@@ -27,12 +27,14 @@ object RedditParser {
 					title <- (data \ "title").extractOpt[String]
 					selftext <- (data \ "selftext").extractOpt[String]
 					createdUtc <- (data \ "created_utc").extractOpt[Double]
-				} yield {
-					// Canonicalizamos el timestamp UNIX (segundos) a fecha legible UTC.
-					val date = TextProcessing.formatDateFromUTC(createdUtc.toLong)
+				score <- (data \ "score").extractOpt[Int]
+				url <- (data \ "url").extractOpt[String]
+			} yield {
+				// Canonicalizamos el timestamp UNIX (segundos) a fecha legible UTC.
+				val date = TextProcessing.formatDateFromUTC(createdUtc.toLong)
 
-					// Post = (subreddit, title, selftext, date)
-					(subreddit, title, selftext, date)
+				// Post = (subreddit, title, selftext, date, score, url)
+				(subreddit, title, selftext, date, score, url)
 				}
 			})
 		} catch {
