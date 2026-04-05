@@ -2,35 +2,44 @@ import Domain.Post
 
 object Main {
   def main(args: Array[String]): Unit = {
-    val header = s"Reddit Post Parser\n${"=" * 40}"
+    val header = s"Reddit Post Parser - Estadísticas\n${"=" * 50}"
     println(header)
 
-    // Leemos subscriptions.json y nos quedamos solo con las URLs.
-    // readSubscriptions devuelve List[(nombre, url)], por eso tomamos _._2.
+    // Leemos subscriptions.json
     val subscriptions = FileIO.readSubscriptions("subscriptions.json")
-    val urls: List[String] = subscriptions.map(_._2)
+      .getOrElse(List.empty)
 
-    // Descargamos y parseamos cada feed.
-    // flatMap permite combinar resultados y, cuando falla una descarga,
-    // retornar lista vacía sin romper el flujo general.
-    val allPosts: List[Post] = urls.flatMap { url =>
+    // Descargamos y parseamos los feeds de las suscripciones
+    val allPosts: List[Post] = subscriptions.flatMap { case (name, url) =>
       println(s"Fetching posts from: $url")
-
       FileIO.downloadFeed(url) match {
         case Some(jsonString) =>
-          RedditParser.parsePosts(jsonString)
+          RedditParser.parsePosts(jsonString) match {
+            case Some(posts) =>
+              println(s"  ✓ Parsed ${posts.length} posts")
+              posts
+            case None =>
+              println(s"  ✗ Error parsing JSON from $url")
+              List.empty[Post]
+          }
         case None =>
-          println(s"Error downloading feed from $url")
+          println(s"  ✗ Error downloading feed from $url")
           List.empty[Post]
       }
     }
 
-    // filtramos todos los Posts obtenidos quitando los vacíos en selftext y title
-    val validPosts : List[Post] = EmptyPostFilter.emptyPostFilter(allPosts)
+    // Agrupamos los posts por subreddit (_._1 es el nombre del subreddit)
+    val postsGroupedBySub: Map[String, List[Post]] = allPosts.groupBy(_._1)
 
-    // Mostramos un resumen básico para validar extracción.
-    validPosts.foreach { case (sub, title, _, date) =>
-      println(s"[$date] r/$sub: $title")
+    // Generamos informe para cada subreddit
+    println(s"\n${"=" * 50}\nINFORME POR SUBREDDIT\n${"=" * 50}")
+
+    postsGroupedBySub.foreach { case (subreddit, posts) =>
+      // Construimos y imprimimos el reporte usando Statistics
+      val report = Statistics.generateSubredditReport(subreddit, posts)
+      println(report)
     }
+
+    println(s"${"=" * 50}\nProceso completado.")
   }
 }

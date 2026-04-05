@@ -9,32 +9,36 @@ object RedditParser {
 
 	// Función pura: transforma un JSON de Reddit en una lista de Post.
 	// No realiza IO, por lo que su salida depende solo del jsonString recibido.
-	def parsePosts(jsonString: String): List[Post] = {
-		// 1) Parseamos el texto JSON a su representación AST (JValue).
-		val json = parse(jsonString)
+	def parsePosts(jsonString: String): Option[List[Post]] = {
+		try {
+			// 1) Parseamos el texto JSON a su representación AST (JValue).
+			val json = parse(jsonString)
+			// 2) Navegamos hasta data.children, que contiene la lista de posts.
+			val children = (json \ "data" \ "children").children
+			// 3) Convertimos cada elemento a Post.
+			// Usamos flatMap + Option para descartar de forma segura posts incompletos.
+			Some(children.flatMap { child =>
+				val data = child \ "data"
 
-		// 2) Navegamos hasta data.children, que contiene la lista de posts.
-		val children = (json \ "data" \ "children").children
-
-		// 3) Convertimos cada elemento a Post.
-		// Usamos flatMap + Option para descartar de forma segura posts incompletos.
-		children.flatMap { child =>
-			val data = child \ "data"
-
-			// extractOpt evita excepciones: devuelve Some(valor) o None.
-			// Si falta algún campo obligatorio, ese post se omite.
-			for {
-				subreddit <- (data \ "subreddit").extractOpt[String]
-				title <- (data \ "title").extractOpt[String]
-				selftext <- (data \ "selftext").extractOpt[String]
-				createdUtc <- (data \ "created_utc").extractOpt[Double]
+				// extractOpt evita excepciones: devuelve Some(valor) o None.
+				// Si falta algún campo obligatorio, ese post se omite.
+				for {
+					subreddit <- (data \ "subreddit").extractOpt[String]
+					title <- (data \ "title").extractOpt[String]
+					selftext <- (data \ "selftext").extractOpt[String]
+					createdUtc <- (data \ "created_utc").extractOpt[Double]
+				score <- (data \ "score").extractOpt[Int]
+				url <- (data \ "url").extractOpt[String]
 			} yield {
 				// Canonicalizamos el timestamp UNIX (segundos) a fecha legible UTC.
 				val date = TextProcessing.formatDateFromUTC(createdUtc.toLong)
 
-				// Post = (subreddit, title, selftext, date)
-				(subreddit, title, selftext, date)
-			}
+				// Post = (subreddit, title, selftext, date, score, url)
+				(subreddit, title, selftext, date, score, url)
+				}
+			})
+		} catch {
+			case _: Exception => None
 		}
 	}
 }
