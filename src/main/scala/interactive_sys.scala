@@ -55,7 +55,7 @@ object InteractiveSys {
         println("\nElegí una opción:")
         val input = scala.io.StdIn.readLine()
         //convertimos a numérico cualquier error
-        val index = input.toIntOption.getOrElse(0) -1   
+        val index = input.toIntOption.getOrElse(0) -1
 
         //confirmamos rango
         if (index >= 0 && index < max) index
