@@ -1,19 +1,45 @@
+import Domain.Post
+
 object Main {
   def main(args: Array[String]): Unit = {
-    val header = s"Reddit Post Parser\n${"=" * 40}"
+    val header = s"Reddit Post Parser - Estadísticas\n${"=" * 50}"
+    println(header)
 
-    val subscriptions: List[String] = FileIO.readSubscriptions()
+    // Leemos subscriptions.json
+    val subscriptions = FileIO.readSubscriptions("subscriptions.json")
+      .getOrElse(List.empty)
 
-    val allPosts: List[(String, String)] = subscriptions.map { url =>
+    // Descargamos y parseamos los feeds de las suscripciones
+    val allPosts: List[Post] = subscriptions.flatMap { case (name, url) =>
       println(s"Fetching posts from: $url")
-      val posts = FileIO.downloadFeed(url)
-      (url, posts)
+      FileIO.downloadFeed(url) match {
+        case Some(jsonString) =>
+          RedditParser.parsePosts(jsonString) match {
+            case Some(posts) =>
+              println(s"  ✓ Parsed ${posts.length} posts")
+              posts
+            case None =>
+              println(s"  ✗ Error parsing JSON from $url")
+              List.empty[Post]
+          }
+        case None =>
+          println(s"  ✗ Error downloading feed from $url")
+          List.empty[Post]
+      }
     }
 
-    val output = allPosts
-      .map { case (url, posts) => Formatters.formatSubscription(url, posts) }
-      .mkString("\n")
+    // Agrupamos los posts por subreddit (_._1 es el nombre del subreddit)
+    val postsGroupedBySub: Map[String, List[Post]] = allPosts.groupBy(_._1)
 
-    println(output)
+    // Generamos informe para cada subreddit
+    println(s"\n${"=" * 50}\nINFORME POR SUBREDDIT\n${"=" * 50}")
+
+    postsGroupedBySub.foreach { case (subreddit, posts) =>
+      // Construimos y imprimimos el reporte usando Statistics
+      val report = Statistics.generateSubredditReport(subreddit, posts)
+      println(report)
+    }
+
+    println(s"${"=" * 50}\nProceso completado.")
   }
 }
